@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Interactive Tax Audit Guide: Forms 3CA & 3CD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F5F5;
+            color: #2C3E50;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .flow-node {
+            border: 2px solid #3498DB;
+            background-color: #FFFFFF;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .flow-connector {
+            position: relative;
+            width: 2px;
+            background-color: #3498DB;
+            margin: 0.5rem auto;
+        }
+        .flow-connector::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 8px solid #3498DB;
+        }
+        .playbook ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .playbook li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .playbook li::before {
+            content: '✅';
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+        .info-box {
+            padding: 0.75rem;
+            border-left-width: 4px;
+            border-radius: 0.25rem;
+            margin-top: 1rem;
+        }
+        .modal {
+            transition: opacity 0.25s ease;
+        }
+        .modal-content {
+            transition: transform 0.25s ease;
+        }
+        .gemini-btn {
+            background-color: #2C3E50;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        .gemini-btn:hover {
+            background-color: #3498DB;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498DB;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8">
+        
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#2C3E50] mb-2">AI-Powered Tax Audit Navigator</h1>
+            <p class="text-lg text-gray-600">Your practical guide to Form 3CA, 3CB, and 3CD, enhanced with Gemini.</p>
+        </header>
+
+        <main>
+            <section id="form-selector" class="mb-16 bg-white p-8 rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-center mb-8">Step 1: Select the Correct Audit Form</h2>
+                <div class="max-w-4xl mx-auto">
+                    <div class="flow-node text-lg">
+                        Is the assessee required by any law (other than the Income-tax Act) to get its accounts audited?
+                    </div>
+                    <div class="flex flex-col md:flex-row justify-center items-center md:items-start mt-4 space-y-4 md:space-y-0 md:space-x-16">
+                        <div class="text-center w-full md:w-1/3">
+                            <div class="font-bold text-2xl text-green-600 mb-2">YES</div>
+                            <div class="flow-connector" style="height: 20px;"></div>
+                            <div id="form3ca-result" class="flow-node bg-green-100 border-green-600">
+                                <h3 class="font-bold text-xl">Use Form 3CA</h3>
+                                <p class="text-sm text-gray-700 mt-1">Report on tax particulars, relying on the existing statutory audit.</p>
+                            </div>
+                        </div>
+                        <div class="text-center w-full md:w-1/3">
+                            <div class="font-bold text-2xl text-red-600 mb-2">NO</div>
+                            <div class="flow-connector" style="height: 20px;"></div>
+                            <div id="form3cb-result" class="flow-node bg-red-100 border-red-600">
+                                <h3 class="font-bold text-xl">Use Form 3CB</h3>
+                                <p class="text-sm text-gray-700 mt-1">Conduct a full financial audit and then report on tax particulars.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="form3cd-visual-guide" class="mb-16">
+                <h2 class="text-3xl font-bold text-center mb-8">Step 2: Clause-by-Clause Visual Guide to Form 3CD</h2>
+                <div id="clause-container" class="space-y-8">
+                    <!-- Clauses will be dynamically inserted here -->
+                </div>
+            </section>
+
+            <section id="filing-process" class="bg-white p-8 rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-center mb-8">Step 3: Finalize and Furnish the Report</h2>
+                <div class="max-w-3xl mx-auto space-y-6">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-[#3498DB] text-white flex items-center justify-center font-bold text-lg">1</div>
+                        <div class="ml-4">
+                            <h4 class="font-bold text-lg">Generate UDIN</h4>
+                            <p class="text-gray-600">A Unique Document Identification Number must be generated from the UDIN portal for every report to ensure authenticity.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-[#3498DB] text-white flex items-center justify-center font-bold text-lg">2</div>
+                        <div class="ml-4">
+                            <h4 class="font-bold text-lg">Auditor Uploads Report</h4>
+                            <p class="text-gray-600">The auditor digitally signs and uploads the complete report (Form 3CA/3CB + 3CD + Financials) to the Income Tax e-filing portal.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-[#3498DB] text-white flex items-center justify-center font-bold text-lg">3</div>
+                        <div class="ml-4">
+                            <h4 class="font-bold text-lg">Assessee Accepts Report</h4>
+                            <p class="text-gray-600">The process is complete only after the assessee logs in, reviews, and accepts the uploaded report using their own DSC or EVC.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- AI Assistant Floating Button -->
+    <button id="ai-assistant-btn" class="gemini-btn fixed bottom-8 right-8 rounded-full w-16 h-16 flex items-center justify-center shadow-lg text-2xl">✨</button>
+
+    <!-- AI Assistant Modal -->
+    <div id="aiAssistantModal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col transform scale-95">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h3 class="text-xl font-bold">✨ AI Audit Assistant</h3>
+                <button id="closeAiAssistantModal" class="text-2xl font-bold text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <div id="aiAssistantResponse" class="p-6 overflow-y-auto flex-grow bg-gray-50 whitespace-pre-wrap">Ask a question to get started...</div>
+            <div id="aiAssistantLoader" class="p-6 hidden justify-center items-center"><div class="loader"></div></div>
+            <div class="p-4 border-t">
+                <div class="flex gap-2">
+                    <textarea id="aiAssistantInput" class="w-full p-2 border rounded-md" placeholder="Ask a question about tax audit..."></textarea>
+                    <button id="aiAssistantSubmit" class="gemini-btn">Ask</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Client Query Modal -->
+    <div id="clientQueryModal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content bg-white rounded-lg shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col transform scale-95">
+             <div class="p-4 border-b flex justify-between items-center">
+                <h3 id="clientQueryTitle" class="text-xl font-bold"></h3>
+                <button id="closeClientQueryModal" class="text-2xl font-bold text-gray-500 hover:text-gray-800">&times;</button>
+            </div>
+            <div id="clientQueryBody" class="p-6 overflow-y-auto flex-grow bg-gray-50 whitespace-pre-wrap"></div>
+            <div id="clientQueryLoader" class="p-6 flex justify-center items-center"><div class="loader"></div></div>
+            <div class="p-4 border-t text-right">
+                <button id="copyQueryBtn" class="gemini-btn">Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        const clausesData = {
+            '1': { group: 'part-a', title: 'Name of Assessee', gist: '<p>This is the starting point: correctly identifying the assessee. The legal name must be an exact match with the PAN database. Any trade names or brand names are secondary but should also be mentioned.</p>', playbook: '<ul><li><strong>Primary Check:</strong> Compare the name in the financial statements with the PAN card/e-PAN.</li><li><strong>For Companies:</strong> Cross-check with the Certificate of Incorporation and MCA records.</li><li><strong>For Firms:</strong> Refer to the registered Partnership Deed.</li><li><strong>Final Confirmation:</strong> Match the name with the assessee\'s profile on the Income Tax e-filing portal.</li></ul><div class="info-box bg-yellow-100 border-yellow-500 text-yellow-800">⚠️ <strong>Red Flag:</strong> Any mismatch between the PAN, financial statements, and e-filing portal can lead to processing errors and should be rectified before filing. If the name changed during the year, report the name as on March 31st and disclose the change.</div>' },
+            '2': { group: 'part-a', title: 'Address', gist: '<p>Report the official address for all tax communications. This should be the most current address registered with the Income Tax Department.</p>', playbook: '<ul><li><strong>Primary Source:</strong> Check the assessee\'s profile on the Income Tax e-filing portal.</li><li><strong>For Companies:</strong> The address must be the Registered Office address as per MCA records.</li><li><strong>Corroboration:</strong> Review recent notices or communications from the tax department to ensure the address is up-to-date.</li></ul><div class="info-box bg-yellow-100 border-yellow-500 text-yellow-800">⚠️ <strong>Red Flag:</strong> An outdated address can lead to missed communications and notices from the department, causing potential compliance issues.</div>' },
+            '3': { group: 'part-a', title: 'PAN/Aadhaar', gist: '<p>This is the unique identifier for the assessee in the tax system. Accuracy is non-negotiable.</p>', playbook: '<ul><li><strong>Primary Document:</strong> Verify the 10-digit PAN from the original PAN card or an e-PAN downloaded from the official portal.</li><li><strong>Ownership Check:</strong> Ensure the PAN belongs to the correct legal entity being audited.</li><li><strong>Aadhaar (for Individuals):</strong> While Aadhaar can be quoted, PAN is the primary identifier and mandatory in the e-filing utility.</li></ul>' },
+            '4': { group: 'part-a', title: 'Indirect Tax Liability', gist: '<p>This clause maps the assessee\'s footprint in the indirect tax world (like GST). It requires listing all registrations under various indirect tax laws.</p>', playbook: '<ul><li><strong>Management Representation:</strong> Obtain a signed list from management of all applicable indirect taxes (GST, Customs, Excise, etc.).</li><li><strong>Verify Certificates:</strong> Examine the registration certificates for each tax mentioned (e.g., GSTIN certificate, Importer Exporter Code).</li><li><strong>Auditor\'s Judgement:</strong> If you believe an indirect tax law is applicable but the assessee is not registered, this is a significant finding and must be reported as a qualification.</li></ul>' },
+            '5': { group: 'part-a', title: 'Status', gist: '<p>Defines the legal form of the assessee (e.g., Company, Firm, Individual). This determines which tax laws and rates apply.</p>', playbook: '<ul><li><strong>PAN Card Check:</strong> The 4th character of the PAN indicates the status (e.g., \'C\' for Company, \'F\' for Firm, \'P\' for Individual).</li><li><strong>Constitutional Documents:</strong> Corroborate with the Certificate of Incorporation (for companies), Partnership Deed (for firms), or Trust Deed.</li></ul>' },
+            '6': { group: 'part-a', title: 'Previous Year', gist: '<p>Defines the financial period under audit. It\'s usually the 12-month period from April 1st to March 31st.</p>', playbook: '<ul><li><strong>Standard Period:</strong> Confirm the period is April 1st to March 31st.</li><li><strong>First Year Exception:</strong> For a new business, the period starts from the date of commencement/incorporation and ends on March 31st. Verify these dates from legal documents.</li></ul>' },
+            '7': { group: 'part-a', title: 'Assessment Year', gist: '<p>This is the year immediately following the financial year, in which the income is assessed to tax.</p>', playbook: '<p>This is a factual reporting. For the Previous Year (PY) 2024-25, the Assessment Year (AY) is 2025-26.</p>' },
+            '8': { group: 'part-a', title: 'Relevant Clause of 44AB', gist: '<p>This clause specifies the legal reason or "trigger" for the tax audit. Getting this right is crucial for establishing the audit\'s jurisdiction.</p>', playbook: '<ul><li><strong>Analyze the Trigger:</strong> Determine why the audit is being conducted. Is it due to turnover exceeding the limit (Clause a), professional receipts exceeding the limit (Clause b), or claiming lower profits under a presumptive scheme (Clause e)?</li><li><strong>Special Case (Companies/LLPs):</strong> If the assessee is already audited under another law (like the Companies Act), the correct reference is the <strong>third proviso to Section 44AB</strong>. This is a common point of error.</li></ul>' },
+            '8a': { group: 'part-a', title: 'Concessional Tax Regimes', gist: '<p>This is a master switch for the audit. It declares if the assessee has chosen a low-tax-rate regime, which means giving up many common deductions.</p>', playbook: '<ul><li><strong>Verify the Filing:</strong> Check if the assessee has filed the prescribed form to opt into the scheme (e.g., Form 10-IC for Sec 115BAA, Form 10-IE for Sec 115BAC).</li><li><strong>Management Intent:</strong> If the form is yet to be filed, get a written representation of their intent.</li><li><strong>Connect to Other Clauses:</strong> This choice directly impacts the admissibility of deductions in Clauses 19, 33, and the depreciation calculation in Clause 18. Keep this in mind throughout the audit.</li></ul>' },
+            '9': { group: 'part-b-core', title: 'Partners/Members Details', gist: '<p>For firms and AOPs, this clause provides a snapshot of the ownership structure and any changes during the year.</p>', playbook: '<ul><li><strong>Source Document:</strong> Verify partner names and profit-sharing ratios from the latest registered Partnership Deed or AOP agreement.</li><li><strong>Check for Changes:</strong> Review any supplementary deeds or resolutions to identify changes in partners or their ratios.</li><li><strong>Reconcile Profits:</strong> Ensure the profit distribution in the P&L Appropriation Account matches the ratios stated in the deed.</li></ul>' },
+            '10': { group: 'part-b-core', title: 'Nature of Business', gist: '<p>Describes what the assessee actually does (e.g., software development, textile trading) and assigns an official code for it.</p>', playbook: '<ul><li><strong>Primary Activity:</strong> Identify the main revenue-generating activity from the P&L account.</li><li><strong>ITR Code:</strong> Assign the correct business/profession code as per the ITR form instructions.</li><li><strong>Report Changes:</strong> If there has been a significant change (e.g., stopping manufacturing and starting trading), it must be reported.</li></ul>' },
+            '11': { group: 'part-b-core', title: 'Books of Account', gist: '<p>This clause lists the financial records maintained by the assessee, where they are kept, and which ones the auditor examined.</p>', playbook: '<ul><li><strong>Obtain a List:</strong> Get a complete list of all books of account and records (manual and computerized) from management.</li><li><strong>Check for Prescribed Books:</strong> For specified professions (doctors, lawyers), verify that the books prescribed under Rule 6F are maintained.</li><li><strong>Location:</strong> Report the address where the books are kept, including details of accounting software and cloud storage if applicable.</li></ul>' },
+            '12': { group: 'part-b-core', title: 'Presumptive Income in P&L', gist: '<p>If the assessee has a mix of normal business and a presumptive income business (like transport under 44AE), this clause reports how much of the P&L profit belongs to the presumptive part.</p>', playbook: '<ul><li><strong>Check for Apportionment:</strong> If common accounts are maintained, review the basis for allocating expenses between the two types of businesses.</li><li><strong>Reasonableness:</strong> The basis for allocation must be fair and reasonable. If not, the report must be qualified.</li><li><strong>No Books Scenario:</strong> If no separate books are kept for the presumptive business, report the P&L figure and add a note about the inability to verify its correctness.</li></ul>' },
+            '13': { group: 'part-b-core', title: 'Accounting Method & ICDS', gist: '<p>A cornerstone clause. It reports the accounting method (Cash/Mercantile) and, crucially, quantifies the difference between profit as per books (Accounting Standards) and profit for tax purposes (ICDS).</p>', playbook: '<ul><li><strong>Audit the Reconciliation:</strong> This is more than just checking the books. You must audit the detailed, ICDS-wise reconciliation statement prepared by the assessee.</li><li><strong>Key Difference Areas:</strong> Pay close attention to common areas of divergence like Revenue Recognition (ICDS IV), Construction Contracts (ICDS III), and Valuation of Securities (ICDS VIII).</li><li><strong>Quantify Net Effect:</strong> Ensure the net impact (increase or decrease in profit) of all ICDS adjustments is accurately reported.</li></ul>' },
+            '14': { group: 'part-b-core', title: 'Valuation of Closing Stock', gist: '<p>This clause checks if the closing stock is valued correctly as per tax law, which has a direct impact on the profit calculation.</p>', playbook: '<ul><li><strong>Inclusive Method (Sec 145A):</strong> Verify that the cost of inventory includes all taxes, duties, and fees paid to bring it to its present location and condition. This is mandatory.</li><li><strong>Consistency:</strong> Ensure the valuation method (e.g., FIFO, Weighted Average) is consistently applied.</li><li><strong>Quantify Deviation:</strong> If the assessee\'s method deviates from Sec 145A, quantify the financial impact on the profit and report it.</li></ul>' },
+            '15': { group: 'part-b-core', title: 'Capital Asset to Stock-in-Trade', gist: '<p>Reports the details of any transaction where a long-term asset (like land) is reclassified as a current asset (like plots for sale).</p>', playbook: '<ul><li><strong>Identify the "Transfer":</strong> This conversion is a taxable event. Capital gains are calculated in this year but taxed only when the final stock is sold.</li><li><strong>Verify Valuation:</strong> The Fair Market Value (FMV) on the date of conversion is the deemed sale price for capital gains. Verify this FMV from a valuation report or other reliable evidence.</li></ul>' },
+            '16': { group: 'part-b-core', title: 'Amounts Not Credited to P&L', gist: '<p>This is a check for any taxable income that might have been missed from the Profit and Loss account.</p>', playbook: '<ul><li><strong>Look Beyond P&L:</strong> Scrutinize records like contracts, correspondence, and bank statements for items like:<ul><li>Escalation claims accepted by customers.</li><li>Refunds of duties/taxes admitted as due by authorities.</li><li>Capital receipts that are taxable (e.g., insurance claim for machinery).</li></ul></li><li><strong>Management Representation:</strong> Obtain a specific written confirmation from management that all taxable incomes have been disclosed.</li></ul>' },
+            '17': { group: 'part-b-core', title: 'Transfer of Land/Building Below Stamp Value', gist: '<p>This clause flags property transactions where the sale price appears lower than the government-notified value, triggering potential anti-abuse provisions.</p>', playbook: '<ul><li><strong>Compare Values:</strong> For any transfer of land or building, compare the actual sale consideration with the value adopted by the stamp valuation authority (also known as circle rate or ready reckoner value).</li><li><strong>Check Deeming Provisions:</strong> If the stamp duty value is higher, it may become the deemed sale consideration under Sec 50C (for capital assets) or Sec 43CA (for stock-in-trade).</li><li><strong>Source Documents:</strong> Verify details from the registered sale deed and the official stamp duty valuation report.</li></ul>' },
+            '18': { group: 'part-b-core', title: 'Depreciation as per IT Act', gist: '<p>This is a detailed tax computation, not book depreciation. It requires calculating the depreciation allowable strictly as per the block of assets concept and rates in the Income-tax Act.</p>', playbook: '<ul><li><strong>Prepare/Verify the Schedule:</strong> A complete block-wise schedule is needed, showing opening WDV, additions, deletions, and the final calculation.</li><li><strong>"Put to Use" Date:</strong> This is critical. Verify the date an asset was ready and put to use to determine if full or half-year depreciation applies.</li><li><strong>Adjustments to Cost:</strong> Ensure the cost of assets is correctly adjusted for any subsidies received or GST input tax credit claimed.</li><li><strong>Goodwill:</strong> Remember that no depreciation is allowed on Goodwill from AY 2021-22 onwards.</li></ul>' },
+            '19': { group: 'part-b-exp', title: 'Specific Deductions (Sec 32-37)', gist: '<p>Reports claims for special, incentive-based deductions (like for scientific research or specified businesses) that are over and above normal business expenses.</p>', playbook: '<ul><li><strong>Check Eligibility:</strong> Verify that the assessee meets all the strict conditions for each specific deduction claimed.</li><li><strong>External Reports:</strong> For certain deductions, check for required approvals from prescribed authorities or separate audit reports in other forms.</li><li><strong>Impact of Clause 8a:</strong> If the assessee has opted for a concessional tax regime, most of these special deductions are not allowed. This is a key cross-check.</li></ul>' },
+            '20': { group: 'part-b-exp', title: 'Employee-related Payments', gist: '<p>A critical clause focusing on the timely deposit of employee welfare contributions. Delays can lead to definite disallowances.</p>', playbook: '<ul><li><strong>Focus on Employee\'s Contribution:</strong> The key risk is the employee\'s share of PF, ESI, etc., deducted from their salary.</li><li><strong>Strict Due Dates:</strong> This amount MUST be deposited by the due date under the respective welfare fund\'s act (e.g., by the 15th of the next month for PF).</li><li><strong>No Grace Period:</strong> Following a Supreme Court ruling, the grace period of paying before the ITR due date (under Sec 43B) does NOT apply to the employee\'s contribution. Any delay means the expense is disallowed. Verify deposit challans meticulously.</li></ul>' },
+            '21': { group: 'part-b-exp', title: 'Inadmissible Amounts', gist: '<p>This is a major disclosure clause that flags various expenses debited to P&L which are not allowed as a deduction for tax purposes.</p>', playbook: '<ul><li><strong>Capital & Personal:</strong> Scrutinize the ledger for expenses that are clearly capital in nature (e.g., purchase of a new asset) or personal (e.g., owner\'s personal travel).</li><li><strong>TDS Defaults (40(a)):</strong> This is a huge risk area. If TDS was not deducted or deducted but not paid on time for specified payments (like professional fees, rent), 30% of the expense is disallowed. This requires a thorough TDS review.</li><li><strong>Partner Payments (40(b)):</strong> For firms, verify that salary and interest paid to partners are authorized by the deed and within the limits calculated based on "book profit".</li></ul>' },
+            '22': { group: 'part-b-exp', title: 'MSME Payments', gist: '<p>A high-alert clause introduced by Sec 43B(h). It disallows expenses for payments to Micro and Small suppliers if not made within a strict, short timeline.</p>', playbook: '<ul><li><strong>Identify MSME Suppliers:</strong> Obtain a list of all suppliers registered as Micro or Small enterprises. It is the assessee\'s responsibility to identify them. Verify their Udyam Registration Certificates.</li><li><strong>Check Payment Timelines:</strong> The deadline is 15 days from delivery/service, or a maximum of 45 days if there is a written agreement.</li><li><strong>No Grace Period:</strong> Like employee PF, the relief of paying before the ITR due date does NOT apply here. If an amount is outstanding on March 31st and the 15/45 day period has expired, the expense is disallowed for that year. It can only be claimed in the year it is actually paid.</li></ul>' },
+            '26': { group: 'part-b-exp', title: 'Section 43B Payments', gist: '<p>This clause covers specific expenses (like taxes, duties, employer\'s PF contribution, interest to banks) that can be claimed as a deduction only in the year they are actually paid, not just when they become due.</p>', playbook: '<ul><li><strong>Payment Basis:</strong> The core principle is "payment". Verify payment challans for all such statutory dues.</li><li><strong>Grace Period:</strong> For these items (except MSME payments), there is a crucial relief. If a liability for the current year is paid after March 31st but *before* the due date of filing the income tax return, it can still be claimed as a deduction in the current year. Verify payments made up to the date of your audit.</li></ul>' },
+            '31': { group: 'part-b-exp', title: 'Loans/Deposits (269SS/269T)', gist: '<p>A clause to monitor cash transactions. It tracks the acceptance and repayment of loans and deposits above Rs. 20,000 to ensure they are done through banking channels.</p>', playbook: '<ul><li><strong>Mode of Transaction:</strong> The law requires these transactions to be done via account payee cheque, bank draft, or ECS. Cash transactions are a violation.</li><li><strong>Broad Scope:</strong> The check is not just for cash. It now explicitly includes squaring up of accounts through journal entries, which is also a violation.</li><li><strong>Verification:</strong> Scrutinize the movement in all loan and deposit accounts (from directors, related parties, etc.). Due to the volume, test checks may be necessary, which should be disclosed.</li></ul>' },
+            '32': { group: 'part-b-final', title: 'Brought Forward Losses', gist: '<p>This clause provides a summary of past tax losses (business loss, depreciation, capital loss) that are available to be set off against current year income.</p>', playbook: '<ul><li><strong>Verify from Tax Records:</strong> The source for these figures must be past income tax returns and assessment orders, not just the books of account.</li><li><strong>Company Specific Check (Sec 79):</strong> For companies, if there has been a significant change in shareholding (more than 51%), the right to carry forward business losses may be lost. Examine the Register of Members to verify this.</li></ul>' },
+            '33': { group: 'part-b-final', title: 'Chapter VI-A Deductions', gist: '<p>Reports the details of various profit-linked or investment-linked deductions claimed by the assessee, such as donations (80G) or profits from specified businesses (80-IA).</p>', playbook: '<ul><li><strong>Check Conditions:</strong> Each deduction has its own set of conditions. Verify that they are all met (e.g., for 80G, check donation receipts and the eligibility of the donee).</li><li><strong>External Reports:</strong> For many profit-linked deductions (like 80-IA), a separate audit report in another form is required. Refer to that report.</li><li><strong>Impact of Clause 8a:</strong> Again, cross-check with the choice of tax regime. If a concessional rate is chosen, most of these deductions are not available.</li></ul>' },
+            '34': { group: 'part-b-final', title: 'TDS/TCS Compliance', gist: '<p>A comprehensive report card on the assessee\'s performance as a tax-deducting/collecting agent. It details any defaults in deduction or payment.</p>', playbook: '<ul><li><strong>Reconcile Everything:</strong> Reconcile the expenses in the P&L with the amounts reported in TDS returns (like Form 26Q).</li><li><strong>TRACES Portal:</strong> Use the TRACES portal extensively. It is the best source to verify tax deposits, identify defaults, and check for any outstanding interest demands.</li><li><strong>Verify Timeliness:</strong> Check not just if tax was paid, but if it was paid on time. Report any interest liability for delays.</li></ul>' },
+            '35': { group: 'part-b-final', title: 'Quantitative Details', gist: '<p>For businesses dealing in goods, this clause provides a quantitative reconciliation of stock to help detect suppressed sales or inflated purchases.</p>', playbook: '<ul><li><strong>Principal Items:</strong> The details are required only for "principal items" (generally, items forming more than 10% of the total value).</li><li><strong>Verify Records:</strong> Check the quantitative details against stock registers, production records, and GST returns.</li><li><strong>Check for Shortages/Excesses:</strong> Analyze the reconciliation for any significant shortages or excesses that are not explained.</li></ul>' },
+            '40': { group: 'part-b-final', title: 'Financial Ratios', gist: '<p>This clause provides a comparative snapshot of the business\'s performance against the previous year, helping tax authorities to spot major fluctuations.</p>', playbook: '<ul><li><strong>Calculate from Audited Financials:</strong> The ratios must be calculated based on the final, audited figures.</li><li><strong>Consistency is Key:</strong> Ensure the formula and the components used to calculate each ratio (e.g., what constitutes "turnover") are the same for both the current and preceding years to ensure a fair comparison.</li><li><strong>Analyze Variations:</strong> While reporting is key, as an auditor, you should understand the reasons for any major variations and document them in your working papers.</li></ul>' },
+            '44': { group: 'part-b-final', title: 'GST Expenditure Breakup', gist: '<p>A data-heavy clause that breaks down all expenditure based on the GST status of the supplier. It\'s a key tool for data analytics by the tax department.</p>', playbook: '<ul><li><strong>Total Expenditure:</strong> The total expenditure reported here must reconcile with the total expenditure (both capital and revenue) as per the audited financial statements.</li><li><strong>Classification of Vendors:</strong> The main task is to classify all suppliers into GST-registered and unregistered. For registered suppliers, a further breakup is needed (exempt, composition, etc.).</li><li><strong>Data Compilation:</strong> This requires significant data compilation from the assessee. Your role is to obtain this data and test-check its accuracy by verifying a sample of invoices against the classification provided by the assessee.</li></ul>' },
+            'all-others': { group: 'part-b-final', title: 'Other Reporting Clauses', gist: '<p>This covers several other specific reporting requirements that may not apply to all assessees but are important compliance checks.</p>', playbook: '<ul><li><strong>Clause 27 (Prior Period):</strong> Distinguish true errors from expenses that crystallized late.</li><li><strong>Clause 36A (Deemed Dividend):</strong> Check loans from closely-held companies where the assessee is a major shareholder.</li><li><strong>Clause 41 (Other Tax Demands):</strong> Review all demand/refund orders under other laws like GST.</li><li><strong>Clause 42 (SFT Reporting):</strong> Verify if the assessee had high-value transactions that required filing statements like Form 61A.</li></ul>' }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const clauseContainer = document.getElementById('clause-container');
+            const allClauseKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '8a', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '26', '31', '32', '33', '34', '35', '40', '44', 'all-others'];
+            const apiKey = ""; 
+
+            async function callGemini(prompt, maxRetries = 3) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { contents: chatHistory };
+
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        
+                        const result = await response.json();
+                        
+                        if (result.candidates && result.candidates[0]?.content?.parts[0]?.text) {
+                            return result.candidates[0].content.parts[0].text;
+                        } else {
+                            throw new Error("Invalid response structure from Gemini API");
+                        }
+                    } catch (error) {
+                        if (i === maxRetries - 1) {
+                            return `Error: Could not get a response from the AI assistant. Please try again later. Details: ${error.message}`;
+                        }
+                        const delay = Math.pow(2, i) * 1000;
+                        await new Promise(res => setTimeout(res, delay));
+                    }
+                }
+            }
+
+            const createVisualForClause = (key) => {
+                const data = clausesData[key];
+                let visualHtml = '';
+
+                if (key === '13') visualHtml = `<div class="chart-container"><canvas id="icdsChart"></canvas></div>`;
+                else if (key === '22') visualHtml = `<div class="space-y-2">
+                        <div class="flow-node text-left p-3 text-sm">1. Invoice received from a registered Micro/Small supplier.</div>
+                        <div class="flow-connector" style="height: 15px;"></div>
+                        <div class="flow-node text-left p-3 text-sm">2. Check for written agreement on payment terms.</div>
+                        <div class="flex mt-2">
+                            <div class="w-1/2 pr-2 text-center"><p class="text-xs font-semibold mb-1">NO Agreement</p><div class="flow-connector" style="height: 15px;"></div><div class="flow-node text-left p-3 text-sm bg-blue-50">Pay within <strong>15 days</strong></div></div>
+                            <div class="w-1/2 pl-2 text-center"><p class="text-xs font-semibold mb-1">YES, Agreement Exists</p><div class="flow-connector" style="height: 15px;"></div><div class="flow-node text-left p-3 text-sm bg-blue-50">Pay within agreed days (Max <strong>45 days</strong>)</div></div>
+                        </div>
+                        <div class="flow-connector" style="height: 15px;"></div>
+                        <div class="flow-node text-left p-3 text-sm bg-orange-100 border-orange-500">3. If outstanding on March 31st and paid beyond these deadlines, the amount is disallowed for the financial year.</div>
+                    </div>`;
+                else if (key === '40') visualHtml = `<div class="chart-container"><canvas id="ratiosChart"></canvas></div>`;
+                else if (key === '44') visualHtml = `<div class="chart-container"><canvas id="gstChart"></canvas></div>`;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white p-6 rounded-xl shadow-lg';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="font-bold text-2xl">Clause ${key}: ${data.title}</h3>
+                        <button class="gemini-btn draft-query-btn" data-clause-key="${key}">✨ Draft Client Query</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-semibold text-lg mb-2 text-[#3498DB]">🎯 The Gist</h4>
+                            <div class="text-gray-700 text-base space-y-2">${data.gist}</div>
+                            <h4 class="font-semibold text-lg mb-2 mt-6 text-[#3498DB]">✅ Auditor's Playbook</h4>
+                            <div class="text-gray-700 text-base space-y-2 playbook">${data.playbook}</div>
+                        </div>
+                        <div class="flex items-center justify-center bg-gray-50 rounded-lg p-4 min-h-[250px]">
+                            ${visualHtml || '<p class="text-gray-500">Standard verification procedures apply.</p>'}
+                        </div>
+                    </div>
+                `;
+                clauseContainer.appendChild(card);
+            };
+
+            allClauseKeys.forEach(key => createVisualForClause(key));
+            
+            // Chart Initializations
+            const ratiosCtx = document.getElementById('ratiosChart')?.getContext('2d');
+            if(ratiosCtx) new Chart(ratiosCtx, { type: 'bar', data: { labels: ['Gross Profit / Turnover', 'Net Profit / Turnover', 'Stock-in-trade / Turnover'], datasets: [{ label: 'Preceding Year', data: [25, 12, 18], backgroundColor: '#BDC3C7' }, { label: 'Current Year', data: [28, 14, 16], backgroundColor: '#3498DB' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { callback: (value) => value + '%' } } } } });
+            const icdsCtx = document.getElementById('icdsChart')?.getContext('2d');
+            if(icdsCtx) new Chart(icdsCtx, { type: 'bar', data: { labels: ['Profit as per Books', 'Taxable Profit (Post-ICDS)'], datasets: [{ label: 'Profit Comparison', data: [150, 158], backgroundColor: ['#BDC3C7', '#3498DB'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Amount (in Lakhs)'} } } } });
+            const gstCtx = document.getElementById('gstChart')?.getContext('2d');
+            if(gstCtx) new Chart(gstCtx, { type: 'pie', data: { labels: ['To Registered Entities', 'To Unregistered Entities'], datasets: [{ label: 'Expenditure Breakup', data: [85, 15], backgroundColor: ['#3498DB', '#E74C3C'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } } });
+
+            // AI Features Logic
+            const aiAssistantBtn = document.getElementById('ai-assistant-btn');
+            const aiAssistantModal = document.getElementById('aiAssistantModal');
+            const closeAiAssistantModal = document.getElementById('closeAiAssistantModal');
+            const aiAssistantSubmit = document.getElementById('aiAssistantSubmit');
+            const aiAssistantInput = document.getElementById('aiAssistantInput');
+            const aiAssistantResponse = document.getElementById('aiAssistantResponse');
+            const aiAssistantLoader = document.getElementById('aiAssistantLoader');
+
+            const clientQueryModal = document.getElementById('clientQueryModal');
+            const closeClientQueryModal = document.getElementById('closeClientQueryModal');
+            const clientQueryTitle = document.getElementById('clientQueryTitle');
+            const clientQueryBody = document.getElementById('clientQueryBody');
+            const clientQueryLoader = document.getElementById('clientQueryLoader');
+            const copyQueryBtn = document.getElementById('copyQueryBtn');
+
+            const openModal = (modal) => {
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.querySelector('.modal-content').classList.remove('scale-95');
+            };
+            const closeModal = (modal) => {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                modal.querySelector('.modal-content').classList.add('scale-95');
+            };
+
+            aiAssistantBtn.addEventListener('click', () => openModal(aiAssistantModal));
+            closeAiAssistantModal.addEventListener('click', () => closeModal(aiAssistantModal));
+            aiAssistantModal.addEventListener('click', (e) => { if(e.target === aiAssistantModal) closeModal(aiAssistantModal); });
+
+            closeClientQueryModal.addEventListener('click', () => closeModal(clientQueryModal));
+            clientQueryModal.addEventListener('click', (e) => { if(e.target === clientQueryModal) closeModal(clientQueryModal); });
+
+            aiAssistantSubmit.addEventListener('click', async () => {
+                const query = aiAssistantInput.value;
+                if (!query) return;
+                aiAssistantResponse.classList.add('hidden');
+                aiAssistantLoader.style.display = 'flex';
+                const result = await callGemini(`As a tax audit expert, answer the following question in a clear and structured manner: ${query}`);
+                aiAssistantResponse.textContent = result;
+                aiAssistantLoader.style.display = 'none';
+                aiAssistantResponse.classList.remove('hidden');
+                aiAssistantInput.value = '';
+            });
+
+            document.querySelectorAll('.draft-query-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const clauseKey = e.target.dataset.clauseKey;
+                    const clauseInfo = clausesData[clauseKey];
+                    clientQueryTitle.textContent = `Draft Query for Clause ${clauseKey}: ${clauseInfo.title}`;
+                    clientQueryBody.classList.add('hidden');
+                    clientQueryLoader.style.display = 'flex';
+                    openModal(clientQueryModal);
+                    
+                    const prompt = `You are a senior tax auditor. Draft a professional, clear, and polite email to a client requesting the necessary documents, schedules, and information to verify Clause ${clauseKey} of Form 3CD.
+                    The clause is about: "${clauseInfo.title}".
+                    The gist of the clause is: ${clauseInfo.gist.replace(/<[^>]*>/g, '')}
+                    My verification requirements are: ${clauseInfo.playbook.replace(/<[^>]*>/g, ' ')}
+                    Structure the email with a clear subject line, a polite opening, a bulleted list of specific requirements, and a professional closing. Address it to "The Management".`;
+                    
+                    const result = await callGemini(prompt);
+                    clientQueryBody.textContent = result;
+                    clientQueryLoader.style.display = 'none';
+                    clientQueryBody.classList.remove('hidden');
+                });
+            });
+
+            copyQueryBtn.addEventListener('click', () => {
+                const textToCopy = clientQueryBody.textContent;
+                const tempTextArea = document.createElement('textarea');
+                tempTextArea.value = textToCopy;
+                document.body.appendChild(tempTextArea);
+                tempTextArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextArea);
+                copyQueryBtn.textContent = 'Copied!';
+                setTimeout(() => { copyQueryBtn.textContent = 'Copy to Clipboard'; }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
